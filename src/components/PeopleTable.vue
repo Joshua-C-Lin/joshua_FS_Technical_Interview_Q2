@@ -34,6 +34,8 @@ const parentRef = ref(null);
 const sentinelRef = ref(null);
 const searchInput = ref("");
 const showToTop = ref(false);
+const isScrolling = ref(false);
+let scrollEndTimer = null;
 const ROW_HEIGHT = 48;
 
 /**
@@ -83,6 +85,12 @@ const debouncedSearch = useDebounceFn(handleSearch, 1000);
 const throttledScroll = useThrottleFn(() => {
   const el = parentRef.value;
   if (!el || loading.value) return;
+  isScrolling.value = true;
+  if (scrollEndTimer) clearTimeout(scrollEndTimer);
+  scrollEndTimer = setTimeout(() => {
+    isScrolling.value = false;
+    scrollEndTimer = null;
+  }, 150);
   if (el.scrollTop > 50) hasUserScrolled.value = true;
   const { scrollTop, scrollHeight, clientHeight } = el;
   showToTop.value = scrollTop > clientHeight;
@@ -127,7 +135,10 @@ onMounted(async () => {
     }
   }, 300);
 });
-onUnmounted(() => observer?.disconnect());
+onUnmounted(() => {
+  observer?.disconnect();
+  if (scrollEndTimer) clearTimeout(scrollEndTimer);
+});
 </script>
 
 <template>
@@ -200,27 +211,27 @@ onUnmounted(() => observer?.disconnect());
             {{ virtualRow.index + 1 }}
           </span>
           <span class="text-sm min-w-0 overflow-hidden">
-            <el-tooltip :content="people[virtualRow.index]?.user_name ?? ''" placement="top">
+            <el-tooltip :content="people[virtualRow.index]?.user_name ?? ''" placement="top" :disabled="isScrolling">
               <span class="block truncate">{{ people[virtualRow.index]?.user_name }}</span>
             </el-tooltip>
           </span>
           <span class="text-sm min-w-0 overflow-hidden">
-            <el-tooltip :content="people[virtualRow.index]?.position ?? ''" placement="top">
+            <el-tooltip :content="people[virtualRow.index]?.position ?? ''" placement="top" :disabled="isScrolling">
               <span class="block truncate">{{ people[virtualRow.index]?.position }}</span>
             </el-tooltip>
           </span>
           <span class="text-sm min-w-0 overflow-hidden">
-            <el-tooltip :content="people[virtualRow.index]?.location ?? ''" placement="top">
+            <el-tooltip :content="people[virtualRow.index]?.location ?? ''" placement="top" :disabled="isScrolling">
               <span class="block truncate">{{ people[virtualRow.index]?.location }}</span>
             </el-tooltip>
           </span>
           <span class="text-sm min-w-0 overflow-hidden">
-            <el-tooltip :content="String(people[virtualRow.index]?.age ?? '')" placement="top">
+            <el-tooltip :content="String(people[virtualRow.index]?.age ?? '')" placement="top" :disabled="isScrolling">
               <span class="block truncate">{{ people[virtualRow.index]?.age }}</span>
             </el-tooltip>
           </span>
           <span class="text-sm min-w-0 overflow-hidden">
-            <el-tooltip :content="people[virtualRow.index]?.birthdate ?? ''" placement="top">
+            <el-tooltip :content="people[virtualRow.index]?.birthdate ?? ''" placement="top" :disabled="isScrolling">
               <span class="block truncate">{{ people[virtualRow.index]?.birthdate }}</span>
             </el-tooltip>
           </span>
@@ -230,6 +241,7 @@ onUnmounted(() => observer?.disconnect());
                 people[virtualRow.index]?.pinned ? 'Unpin' : 'Pin to top'
               "
               placement="top"
+              :disabled="isScrolling"
             >
               <el-button
                 :type="people[virtualRow.index]?.pinned ? 'warning' : 'info'"
